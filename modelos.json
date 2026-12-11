@@ -1,10 +1,14 @@
 {
+  "SI-2036KS-03": "modelos/SI-2036KS-03.glb",
   "SI-2036KS-04": "modelos/SI-2036KS-04.glb",
   "SI-2036KS-05": "modelos/SI-2036KS-04.glb",
   "SI-2036KS-06": "modelos/SI-2036KS-04.glb",
   "SI-2036KS-07": "modelos/SI-2036KS-04.glb",
+  "SI-2036KS-08": "modelos/SI-2036KS-03.glb",
+  "SI-2036KS-09": "modelos/SI-2036KS-03.glb",
   "SI-2036KS-10": "modelos/SI-2036KS-04.glb",
   "SI-2036KS-11": "modelos/SI-2036KS-04.glb",
   "SI-2036KS-12": "modelos/SI-2036KS-04.glb",
-  "SI-2036KS-13": "modelos/SI-2036KS-04.glb"
+  "SI-2036KS-13": "modelos/SI-2036KS-04.glb",
+  "SI-2036KS-14": "modelos/SI-2036KS-03.glb"
 }
