@@ -363,6 +363,7 @@ $('fo-ok').onclick = async () => {
     autor: edit.autor || NOME, criado_em: edit.criado_em || agora, atualizado_em: agora };
   if (fotoNova) { item.fotoNova = fotoNova; await guardar('foto:' + item.id, { url: 'local', data: fotoNova }); }
   else if (removerFoto) { item.removerFoto = true; item.foto = ''; }
+  if (item.vista === VISTA3D && item.z !== '') { P3[item.id] = { x: item.x, y: item.y, z: item.z, peca: item.peca }; guardar('p3', P3); }
   enfileirar({ acao: 'salvar', item });
   fecharFolha();
 };
@@ -384,13 +385,18 @@ async function fotoDe(p) {
 }
 
 // ================= dados das pendências (servidor + fila offline) =================
+let P3 = {}, scriptAntigo = false;   // posições 3D guardadas neste aparelho (reserva)
 function itens() {
   const m = new Map(CACHE.map(i => [i.id, i]));
   for (const op of FILA) {
     if (op.acao === 'salvar') { const { fotoNova: fn, ...rest } = op.item; m.set(rest.id, { ...(m.get(rest.id) || {}), ...rest, _pend: true, _fotoLocal: !!fn }); }
     else if (op.acao === 'excluir') m.delete(op.id);
   }
-  return [...m.values()];
+  return [...m.values()].map(p => {
+    if (p.vista !== VISTA3D || (p.z !== '' && p.z != null && !isNaN(+p.z))) return p;
+    const c = P3[p.id];
+    return c ? { ...p, ...c } : { ...p, _semPos: true };
+  });
 }
 async function enfileirar(op) {
   if (op.acao === 'salvar') {
@@ -410,6 +416,7 @@ function statusSync(msg) {
   const s = $('sync');
   if (!API) { s.textContent = ''; return; }
   s.className = 'sync' + (FILA.length ? ' esp' : '');
+  if (!msg && scriptAntigo && !FILA.length) { s.className = 'sync esp'; s.textContent = '⚠ Atualize o código da planilha (Apps Script)'; return; }
   s.textContent = msg || (FILA.length ? `${FILA.length} aguardando envio${navigator.onLine ? '' : ' (sem internet)'}` : ultimaSync ? `Sincronizado ${ultimaSync}` : (navigator.onLine ? '' : 'Sem internet'));
 }
 async function sincronizar() {
@@ -426,7 +433,10 @@ async function sincronizar() {
     }
     const r = await (await fetch(`${API}?acao=listar&chave=${encodeURIComponent(CHAVE)}`, { cache: 'no-store' })).json();
     if (r.erro === 'senha') { sairPorSenha(); return; }
-    if (r.ok) { CACHE = r.itens || []; await guardar('cache', CACHE); }
+    if (r.ok) {
+      CACHE = r.itens || []; await guardar('cache', CACHE);
+      scriptAntigo = CACHE.some(i => i.vista === VISTA3D && (i.z === '' || i.z == null || isNaN(+i.z)));
+    }
     ultimaSync = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   } catch (e) { console.warn('sincronizar', e); }
   finally { sincronizando = false; atualizarTela(); }
@@ -513,7 +523,10 @@ function setMarcando3(on) {
 function pins3() {
   if (!$('v3').classList.contains('on') || !siloV3) return;
   const box = $('v3-pins'); box.innerHTML = '';
+  const semPos = daVista(siloV3, VISTA3D).filter(p => p._semPos).length;
+  if (semPos && !marcando3) $('v3-n').textContent = `${semPos} pendência(s) sem posição 3D — atualize o código da planilha (Apps Script) e publique uma nova versão.`;
   daVista(siloV3, VISTA3D).forEach((p, n) => {
+    if (p._semPos) return;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'pin' + (p.status === 'resolvida' ? ' ok' : '') + (p._pend ? ' pend' : '');
     b.textContent = n + 1; b.title = (p.descricao || 'Pendência ' + (n + 1)) + (p.peca ? ' — ' + p.peca : '');
@@ -547,7 +560,7 @@ $('v3-palco').addEventListener('pointerup', e => {
 
 // ================= início =================
 (async () => {
-  CACHE = (await ler('cache')) || []; FILA = (await ler('fila')) || [];
+  CACHE = (await ler('cache')) || []; FILA = (await ler('fila')) || []; P3 = (await ler('p3')) || {};
   await carregar();
   if (API) {
     if (CHAVE) { $('lb-add').hidden = false; $('v3-add').hidden = false; $('b-lista').hidden = false; sincronizar(); }

@@ -15,7 +15,7 @@ export async function criarVisor(el, url, aoProgresso) {
   const cam = new THREE.PerspectiveCamera(40, 1, 0.05, 2000);
   cena.add(cam); sol.position.set(1, 2, 1.5); cam.add(sol);  // luz acompanha a câmera
   const ctl = new OrbitControls(cam, renderer.domElement);
-  ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.screenSpacePanning = true;
+  ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.screenSpacePanning = true; ctl.zoomToCursor = true;
 
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
     .loadAsync(url, e => aoProgresso && e.total && aoProgresso(e.loaded / e.total));
@@ -35,7 +35,7 @@ export async function criarVisor(el, url, aoProgresso) {
   const centro = caixa.getCenter(new THREE.Vector3());
   const raio = caixa.getSize(new THREE.Vector3()).length() / 2;
   cam.near = raio / 200; cam.far = raio * 40; cam.updateProjectionMatrix();
-  ctl.minDistance = raio * 0.05; ctl.maxDistance = raio * 6;
+  ctl.minDistance = raio * 0.01; ctl.maxDistance = raio * 6;
 
   function enquadrar(alvo, dist) {
     const t = alvo ? new THREE.Vector3(...alvo) : centro;
@@ -49,6 +49,9 @@ export async function criarVisor(el, url, aoProgresso) {
   function desenhar() {
     agendado = false; if (!vivo) return;
     const mexeu = ctl.update();
+    // planos de corte acompanham a distância: chegar perto não "come" pedaços do modelo
+    const dist = cam.position.distanceTo(ctl.target);
+    cam.near = Math.max(raio / 20000, dist / 300); cam.far = dist + raio * 6; cam.updateProjectionMatrix();
     renderer.render(cena, cam);
     ouvintes.forEach(f => f());
     if (mexeu) pedir();

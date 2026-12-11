@@ -1,5 +1,5 @@
 // Guarda o site no celular para abrir sem internet.
-const CACHE = 'silos-v3';
+const CACHE = 'silos-v4';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './dados.json', './config.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
